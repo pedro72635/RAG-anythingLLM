@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodels="clr-namespace:LocalRAGMaui.ViewModels"
+             xmlns:models="clr-namespace:LocalRAGMaui.Models"
+             x:Class="LocalRAGMaui.MainPage"
+             Title="Workspaces - RAG Local"
+             BackgroundColor="#1A1D24">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="⚙️ Configuración" Clicked="OnSettingsClicked" Order="Primary" />
+    </ContentPage.ToolbarItems>
+
+    <!-- Activity Indicator at the top -->
+    <Grid RowDefinitions="Auto, Auto, *">
+        <ActivityIndicator Grid.Row="0" IsRunning="{Binding IsBusy}" 
+                           IsVisible="{Binding IsBusy}" 
+                           HeightRequest="40" 
+                           Margin="0,0,0,10" />
+
+        <!-- Formular to create new workspace -->
+        <Frame Grid.Row="1" Margin="20,10" Padding="25" CornerRadius="16" BackgroundColor="#1E222D" BorderColor="Transparent">
+            <VerticalStackLayout Spacing="15">
+                <Label Text="Crear nuevo Workspace" FontAttributes="Bold" FontSize="20" TextColor="#E0E6ED" />
+                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="15">
+                    <Entry Grid.Column="0" Placeholder="Nombre del workspace..." 
+                           Text="{Binding NewWorkspaceName}" TextColor="#FFFFFF" PlaceholderColor="#6C87AA" BackgroundColor="#161923" FontSize="16" HeightRequest="50" />
+                    <Button Grid.Column="1" Text="Crear" 
+                            Command="{Binding CreateWorkspaceCommand}" BackgroundColor="#2B5876" TextColor="#FFFFFF" FontAttributes="Bold" CornerRadius="12" WidthRequest="120" HeightRequest="50" FontSize="16" />
+                </Grid>
+            </VerticalStackLayout>
+        </Frame>
+
+        <!-- List of workspaces -->
+        <RefreshView Grid.Row="2" Command="{Binding LoadWorkspacesCommand}" IsRefreshing="{Binding IsBusy}">
+            <CollectionView ItemsSource="{Binding Workspaces}" Margin="20,10">
+                <CollectionView.EmptyView>
+                    <Label Text="No tienes workspaces. Crea uno para empezar."
+                           HorizontalOptions="Center" VerticalOptions="Center" TextColor="#6C87AA" FontSize="18" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:Workspace">
+                        <Frame Margin="0,10" Padding="25" CornerRadius="16" BackgroundColor="#161923" BorderColor="Transparent">
+                            <Grid ColumnDefinitions="*, Auto">
+                                <VerticalStackLayout Grid.Column="0" VerticalOptions="Center" Spacing="5">
+                                    <Label Text="{Binding Name}" FontAttributes="Bold" FontSize="24" TextColor="#E0E6ED" />
+                                    <Label Text="{Binding Slug, StringFormat='ID interno: {0}'}" FontSize="14" TextColor="#6C87AA" />
+                                </VerticalStackLayout>
+                                
+                                <HorizontalStackLayout Grid.Column="1" Spacing="15" VerticalOptions="Center">
+                                    <Button Text="Entrar" WidthRequest="110" HeightRequest="45" FontSize="16"
+                                            Clicked="OnEnterWorkspaceClicked"
+                                            CommandParameter="{Binding .}" BackgroundColor="#2B5876" TextColor="#FFFFFF" CornerRadius="12" FontAttributes="Bold" />
+                                    <Button Text="Renombrar" WidthRequest="120" HeightRequest="45" FontSize="16"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.RenameWorkspaceCommand}"
+                                            CommandParameter="{Binding .}" BackgroundColor="#3A465C" TextColor="#E0E6ED" CornerRadius="12" FontAttributes="Bold" />
+                                    <Button Text="Borrar" WidthRequest="110" HeightRequest="45" FontSize="16" BackgroundColor="#CF6679" TextColor="#FFFFFF" CornerRadius="12" FontAttributes="Bold"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.DeleteWorkspaceCommand}"
+                                            CommandParameter="{Binding .}" />
+                                </HorizontalStackLayout>
+                            </Grid>
+                        </Frame>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+
+</ContentPage>

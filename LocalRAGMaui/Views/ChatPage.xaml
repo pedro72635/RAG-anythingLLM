@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodels="clr-namespace:LocalRAGMaui.ViewModels"
+             xmlns:models="clr-namespace:LocalRAGMaui.Models"
+             xmlns:views="clr-namespace:LocalRAGMaui.Views"
+             x:Class="LocalRAGMaui.Views.ChatPage"
+             Title="{Binding CurrentWorkspace.Name, StringFormat='Workspace: {0}'}"
+             BackgroundColor="#1A1D24">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <views:BoolToAlignmentConverter x:Key="BoolToAlignmentConverter" />
+            <views:RoleToColorConverter x:Key="RoleToColorConverter" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <Grid ColumnDefinitions="*, 300" ColumnSpacing="15" Margin="15">
+        
+        <!-- Left Area: Chat & Tools -->
+        <Grid Grid.Column="0" RowDefinitions="Auto, *, Auto" RowSpacing="15">
+            <!-- Top Controls -->
+            <Frame Grid.Row="0" CornerRadius="12" BackgroundColor="#1E222D" BorderColor="Transparent" Padding="15">
+                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10">
+                    <Grid ColumnSpacing="10" VerticalOptions="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Picker Grid.Column="0" x:Name="ModesPicker" ItemsSource="{Binding Source={x:Reference Name=ModesPicker}, Path=Items}" 
+                                SelectedItem="{Binding InteractionMode, Mode=TwoWay}" WidthRequest="90" TextColor="#FFFFFF" BackgroundColor="#161923" VerticalOptions="Center">
+                            <Picker.Items>
+                                <x:String>chat</x:String>
+                                <x:String>query</x:String>
+                            </Picker.Items>
+                        </Picker>
+                        
+                        <Editor Grid.Column="1" Placeholder="System Prompt..." Text="{Binding SystemPrompt}" 
+                                MaximumHeightRequest="150" AutoSize="TextChanges" TextColor="#FFFFFF" PlaceholderColor="#757575" BackgroundColor="#161923" />
+                        
+                        <Button Grid.Column="2" Text="↻" Command="{Binding UpdateSystemPromptCommand}" BackgroundColor="#2B5876" TextColor="#FFFFFF" CornerRadius="8" WidthRequest="40" Padding="0" VerticalOptions="Center"/>
+                    </Grid>
+                    
+                    <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                        <Button Text="+ Doc" Command="{Binding UploadDocumentCommand}" BackgroundColor="#2B5876" TextColor="#FFFFFF" CornerRadius="8" Padding="10,5"/>
+                        <Entry Placeholder="URL Link" Text="{Binding InputLinkUrl}" WidthRequest="150" FontSize="13" TextColor="#FFFFFF" PlaceholderColor="#757575" BackgroundColor="#161923" />
+                        <Button Text="Extraer" Command="{Binding UploadLinkCommand}" BackgroundColor="#3A465C" TextColor="#FFFFFF" CornerRadius="8" Padding="10,5"/>
+                    </HorizontalStackLayout>
+                </Grid>
+            </Frame>
+
+            <ActivityIndicator Grid.Row="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HeightRequest="40" Margin="0,5,0,0" ZIndex="10"/>
+
+            <!-- Chat History -->
+            <CollectionView x:Name="ChatCollectionView" Grid.Row="1" ItemsSource="{Binding Messages}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:ChatMessage">
+                        <VerticalStackLayout Margin="0,8">
+                            
+                            <Frame CornerRadius="12" Padding="15" BorderColor="Transparent"
+                                   HorizontalOptions="{Binding IsUser, Converter={StaticResource BoolToAlignmentConverter}}"
+                                   BackgroundColor="{Binding IsUser, Converter={StaticResource RoleToColorConverter}}">
+                                <Label Text="{Binding Content}" TextColor="#E0E6ED" FontSize="14" />
+                            </Frame>
+                            
+                            <Button Text="{Binding SourcesButtonLabel}"
+                                    IsVisible="{Binding HasSources}"
+                                    HorizontalOptions="Start"
+                                    Margin="15,4,0,2"
+                                    Padding="12,6"
+                                    FontSize="12"
+                                    BackgroundColor="#161923"
+                                    TextColor="#8294B1"
+                                    CornerRadius="10"
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:ChatViewModel}}, Path=ToggleSourcesCommand}"
+                                    CommandParameter="{Binding .}" />
+
+                            <Border IsVisible="{Binding ShowSources}"
+                                    Margin="15,5,15,10" Padding="0"
+                                    BackgroundColor="#161923" Stroke="#2D3246" StrokeShape="RoundRectangle 12" StrokeThickness="1">
+                                <CollectionView ItemsSource="{Binding Sources}">
+                                    <CollectionView.ItemTemplate>
+                                        <DataTemplate x:DataType="models:SourceChunk">
+                                            <Border Margin="8,8,8,0" Padding="12" BackgroundColor="#1E222D" StrokeShape="RoundRectangle 8" StrokeThickness="0">
+                                                <Grid RowDefinitions="Auto, Auto, Auto, Auto, Auto" RowSpacing="5">
+                                                    <!-- Fila 0: Título + Score -->
+                                                    <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
+                                                        <Label Grid.Column="0" Text="{Binding Title}" FontAttributes="Bold" FontSize="13" TextColor="#6C87AA" LineBreakMode="TailTruncation"/>
+                                                        <Border Grid.Column="1" BackgroundColor="#1B3A2A" StrokeShape="RoundRectangle 6" Padding="6,2">
+                                                            <Label Text="{Binding ScoreLabel}" FontSize="11" TextColor="#4CAF50" FontAttributes="Bold"/>
+                                                        </Border>
+                                                    </Grid>
+                                                    <!-- Fila 1: URL / Origen -->
+                                                    <Label Grid.Row="1" Text="{Binding SourceLabel}" FontSize="11" TextColor="#5A6E85"
+                                                           LineBreakMode="TailTruncation" MaxLines="1"/>
+                                                    <!-- Fila 2: Página (solo si existe) -->
+                                                    <Label Grid.Row="2" FontSize="12" TextColor="#8294B1" IsVisible="{Binding HasPage}">
+                                                        <Label.FormattedText>
+                                                            <FormattedString>
+                                                                <Span Text="📍 " />
+                                                                <Span Text="{Binding PageLabel}" FontAttributes="Bold" TextColor="#A0B2C6"/>
+                                                            </FormattedString>
+                                                        </Label.FormattedText>
+                                                    </Label>
+                                                    <!-- Separador -->
+                                                    <BoxView Grid.Row="3" HeightRequest="1" Color="#2D3246" Margin="0,4"/>
+                                                    <!-- Fila 4: Fragmento de texto limpio -->
+                                                    <Label Grid.Row="4" Text="{Binding CleanText}" FontSize="12" FontAttributes="Italic" 
+                                                           TextColor="#B3B9C4" LineBreakMode="WordWrap"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </CollectionView.ItemTemplate>
+                                    <CollectionView.Footer>
+                                        <BoxView HeightRequest="8" Color="Transparent"/>
+                                    </CollectionView.Footer>
+                                </CollectionView>
+                            </Border>
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <!-- Input Box -->
+            <Frame Grid.Row="2" Padding="15,5,5,5" CornerRadius="20" BackgroundColor="#161923" BorderColor="Transparent">
+                <Grid ColumnDefinitions="*, Auto">
+                    <Editor Grid.Column="0" Placeholder="Escribe tu mensaje..." Text="{Binding InputText}" TextColor="#E0E6ED" PlaceholderColor="#6C87AA" AutoSize="TextChanges" MaximumHeightRequest="100" BackgroundColor="Transparent" />
+                    <Button Grid.Column="1" Text="➤" Command="{Binding SendMessageCommand}" BackgroundColor="#2B5876" TextColor="#FFFFFF" CornerRadius="18" WidthRequest="45" HeightRequest="45" Padding="0" Margin="5,0,5,0" FontSize="18"/>
+                </Grid>
+            </Frame>
+        </Grid>
+
+        <!-- Right Area: Sidebar for Convos & Docs -->
+        <Grid Grid.Column="1" RowDefinitions="*, *" RowSpacing="15">
+            <!-- Top Half: Conversations -->
+            <Frame Grid.Row="0" CornerRadius="12" BackgroundColor="#161923" BorderColor="Transparent" Padding="15">
+                <Grid RowDefinitions="Auto, *">
+                    <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,15">
+                        <Label Grid.Column="0" Text="Conversations" FontAttributes="Bold" FontSize="16" TextColor="#E0E6ED" VerticalOptions="Center" />
+                        <Button Grid.Column="1" Text="+" Command="{Binding NewThreadCommand}" BackgroundColor="Transparent" TextColor="#6C87AA" FontSize="20" FontAttributes="Bold" Padding="0" WidthRequest="30" HeightRequest="30" VerticalOptions="Center"/>
+                    </Grid>
+                    
+                    <CollectionView Grid.Row="1" ItemsSource="{Binding Threads}" SelectedItem="{Binding SelectedThread, Mode=TwoWay}" SelectionMode="Single">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:ChatThread">
+                                <Frame CornerRadius="8" Padding="12" Margin="0,4" BackgroundColor="Transparent" BorderColor="Transparent">
+                                    <Frame.Triggers>
+                                        <DataTrigger TargetType="Frame" Binding="{Binding Id}" Value="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:ChatViewModel}}, Path=SelectedThread.Id}">
+                                            <Setter Property="BackgroundColor" Value="#2B5876" />
+                                        </DataTrigger>
+                                    </Frame.Triggers>
+                                    <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="10">
+                                        <Label Grid.Column="0" Text="💬" VerticalOptions="Center" />
+                                        <Label Grid.Column="1" Text="{Binding Name}" FontSize="13" TextColor="#E0E6ED" LineBreakMode="TailTruncation" VerticalOptions="Center" />
+                                        <Button Grid.Column="2" Text="×" TextColor="#B3B9C4" BackgroundColor="Transparent" WidthRequest="25" HeightRequest="25" Padding="0" FontSize="16" Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:ChatViewModel}}, Path=DeleteThreadCommand}" CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </Frame>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                        <CollectionView.EmptyView>
+                            <Label Text="No conversations" FontAttributes="Italic" TextColor="#6C87AA" HorizontalOptions="Center" VerticalOptions="Start" />
+                        </CollectionView.EmptyView>
+                    </CollectionView>
+                </Grid>
+            </Frame>
+
+            <!-- Bottom Half: Documents -->
+            <Frame Grid.Row="1" CornerRadius="12" BackgroundColor="#161923" BorderColor="Transparent" Padding="15">
+                <Grid RowDefinitions="Auto, *">
+                    <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,15">
+                        <Label Grid.Column="0" Text="Explorador de Archivos" FontAttributes="Bold" FontSize="16" TextColor="#E0E6ED" VerticalOptions="Center" />
+                        <Button Grid.Column="1" Text="↻" Command="{Binding MoveExistingDocumentCommand}" BackgroundColor="Transparent" TextColor="#6C87AA" FontSize="18" Padding="0" WidthRequest="30" HeightRequest="30" VerticalOptions="Center"/>
+                    </Grid>
+                    
+                    <CollectionView Grid.Row="1" ItemsSource="{Binding Documents}">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:Document">
+                                <Grid ColumnDefinitions="Auto, *, Auto, Auto" VerticalOptions="Center" ColumnSpacing="10" Margin="0,6">
+                                    <Label Grid.Column="0" Text="📄" VerticalOptions="Center" FontSize="16"/>
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                        <Label Text="{Binding DisplayTitle}" FontAttributes="Bold" FontSize="13" TextColor="#B3B9C4" LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding EmbedLocation, StringFormat='({0})'}" FontSize="10" TextColor="#6C87AA" LineBreakMode="TailTruncation" />
+                                    </VerticalStackLayout>
+                                    <!-- Mover -->
+                                    <Button Grid.Column="2" Text="↗" WidthRequest="28" HeightRequest="28" Padding="0"
+                                            BackgroundColor="Transparent" TextColor="#6C87AA" FontSize="14"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:ChatViewModel}}, Path=MoveDocumentCommand}" 
+                                            CommandParameter="{Binding .}" />
+                                    <!-- Borrar -->
+                                    <Button Grid.Column="3" Text="×" WidthRequest="28" HeightRequest="28" Padding="0"
+                                            BackgroundColor="Transparent" TextColor="#CF6679" FontSize="18"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:ChatViewModel}}, Path=RemoveDocumentCommand}" 
+                                            CommandParameter="{Binding .}" />
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                        <CollectionView.EmptyView>
+                            <Label Text="No files found" FontAttributes="Italic" TextColor="#6C87AA" HorizontalOptions="Center" VerticalOptions="Start" />
+                        </CollectionView.EmptyView>
+                    </CollectionView>
+                </Grid>
+            </Frame>
+        </Grid>
+    </Grid>
+
+</ContentPage>

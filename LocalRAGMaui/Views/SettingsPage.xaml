@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodels="clr-namespace:LocalRAGMaui.ViewModels"
+             x:Class="LocalRAGMaui.Views.SettingsPage"
+             Title="Configuración">
+
+    <ScrollView>
+        <VerticalStackLayout Spacing="20" Padding="20">
+            <Label Text="Configuración de Anything LLM" FontAttributes="Bold" FontSize="20" />
+            
+            <Label Text="Asegúrate de que tu instancia local (o Docker) de AnythingLLM esté iniciada." 
+                   TextColor="Gray" FontSize="14" />
+            
+            <VerticalStackLayout Spacing="5">
+                <Label Text="URL Base de la API:" FontAttributes="Bold" />
+                <Entry Placeholder="ej. http://localhost:3001" Text="{Binding BaseUrl}" />
+            </VerticalStackLayout>
+            
+            <VerticalStackLayout Spacing="5">
+                <Label Text="API Key (opcional en local):" FontAttributes="Bold" />
+                <Entry Placeholder="Tu API Key" Text="{Binding ApiKey}" IsPassword="True" />
+            </VerticalStackLayout>
+
+            <Button Text="Guardar Configuración" Command="{Binding SaveSettingsCommand}" 
+                    Margin="0,20,0,0" />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

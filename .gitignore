@@ -1,0 +1,22 @@
+# .NET build outputs
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Logs de depuración
+api_logs.txt
+*.log
+
+# Claves y configuración local
+appsettings.Local.json
+secrets.json
+
+# Paquetes NuGet
+packages/
+*.nupkg
+
+# OS
+Thumbs.db
+.DS_Store
